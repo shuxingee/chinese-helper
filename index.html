@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>중국어 문장 교정기 - AI 중국어 길잡이</title>
+  <meta name="description" content="AI 기반의 맞춤형 HSK 중국어 문법 및 어휘 교정 서비스">
+  
+  <!-- Google Fonts: Inter (English/Korean sans), Noto Serif SC (Chinese serif) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Main App Layout (Visible immediately) -->
+  <div id="app-layout" class="app-container">
+    
+    <!-- Unified Top Navigation Header -->
+    <header class="app-header">
+      <div class="logo-group">
+        <div class="logo-icon">
+          <i data-lucide="compass" style="width: 18px; height: 18px;"></i>
+        </div>
+        <span class="logo-text">중국어 길잡이</span>
+        <span class="badge badge-academic">학술용</span>
+      </div>
+      
+      <div class="header-actions">
+        <!-- Theme Toggle Button -->
+        <button id="btn-theme-toggle" class="btn btn-secondary btn-icon-only" title="테마 변경">
+          <i data-lucide="moon" style="width: 18px; height: 18px;"></i>
+        </button>
+        <!-- HSK Level Selector Dropdown directly in header -->
+        <div class="select-wrapper" style="width: 130px; margin-bottom: 0;">
+          <select id="global-hsk-select" style="padding: 0.45rem 1.8rem 0.45rem 0.75rem; font-size: 0.82rem; height: 38px; border-radius: 8px;">
+            <option value="1">HSK 1급</option>
+            <option value="2">HSK 2급</option>
+            <option value="3">HSK 3급</option>
+            <option value="4">HSK 4급</option>
+            <option value="5" selected>HSK 5급</option>
+            <option value="6">HSK 6급</option>
+          </select>
+          <i data-lucide="chevron-down" class="select-icon" style="right: 8px;"></i>
+        </div>
+        <!-- Settings button (Click to open API Key modal) -->
+        <button id="btn-open-settings" class="btn btn-secondary btn-icon-only" title="API 설정">
+          <i data-lucide="settings" style="width: 18px; height: 18px;"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- [Screen 6.2] First Screen (Main Input Screen) -->
+    <section id="screen-main" class="app-screen">
+      <div class="welcome-hero">
+        <h1>중국어 문장 교정</h1>
+        <p>작성한 문장을 입력하세요. 인공지능이 문법 및 어휘 적절성을 분석하여 올바른 표현을 제안합니다.</p>
+      </div>
+
+      <!-- Mode Status Bar -->
+      <div class="mode-indicator-bar">
+        <span>분석 엔진 상태:</span>
+        <div id="mode-status-badge" class="mode-badge-status mock">
+          <span class="dot"></span> <span id="mode-status-text">오프라인 모의 분석</span>
+        </div>
+      </div>
+
+      <div class="card input-card">
+        <div class="card-header">
+          <span class="card-title"><i data-lucide="text-cursor-input" style="width: 16px; height: 16px;"></i> 중국어 원문 입력</span>
+          <span class="char-counter" id="char-count">0 / 500자</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+          <textarea id="input-chinese-text" placeholder="교정할 중국어 문장을 입력해 주세요. (예: 我喜欢非常吃苹果)" maxlength="500"></textarea>
+        </div>
+        <div class="card-footer">
+          <button id="btn-clear-text" class="btn btn-secondary"><i data-lucide="trash-2"></i> 비우기</button>
+          <button id="btn-analyze" class="btn btn-primary"><i data-lucide="sparkles"></i> 분석 및 교정 시작</button>
+        </div>
+      </div>
+
+      <!-- Quick Tips Box -->
+      <div class="card" id="analyzer-welcome">
+        <div class="card-body">
+          <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="help-circle" style="color: var(--accent); width: 16px; height: 16px;"></i> 모의 테스트 예문 안내
+          </h4>
+          <p class="text-muted" style="font-size: 0.82rem; margin-bottom: 0.75rem;">API Key를 등록하기 전에는 아래 오문(틀린 문장)들을 입력해 테스트해 보실 수 있습니다.</p>
+          <ul style="padding-left: 1.2rem; font-size: 0.82rem; color: var(--text-muted); display: grid; gap: 0.4rem;">
+            <li><code>我喜欢非常吃苹果。</code> (정도부사 '非常' 어순 오류)</li>
+            <li><code>他比爸爸很高。</code> (비교문 부사 '很' 수반 오류)</li>
+            <li><code>我想了去中国。</code> (능원동사 뒤 조사 '了' 위치 오류)</li>
+            <li><code>我见面 he了 (또는 我见面he了)。</code> (이합사 '见面' 뒤에 목적어 'he/他' 중복 지배 오류)</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Action: Go to Saved History -->
+      <div class="main-actions-grid">
+        <button id="btn-go-to-history" class="btn btn-secondary" style="justify-content: center; height: 50px; font-size: 0.95rem;">
+          <i data-lucide="book-open"></i> 내가 저장한 문장 목록 보기
+        </button>
+        <button id="btn-open-settings-bottom" class="btn btn-secondary" style="justify-content: center; height: 50px; font-size: 0.95rem;">
+          <i data-lucide="key"></i> Gemini API 키 설정
+        </button>
+      </div>
+    </section>
+
+    <!-- [Loading State View] -->
+    <section id="analyzer-loading" class="app-screen card loading-card">
+      <div class="spinner"></div>
+      <h3 style="font-size: 1.2rem;">문법 및 어휘 관계 분석 중...</h3>
+      <p class="text-muted" id="loading-message" style="font-size: 0.88rem;">AI가 사용자의 HSK 등급에 맞춰 맞춤형 교정 제안을 작성하고 있습니다.</p>
+    </section>
+
+    <!-- [Screen 6.3] Result Screen -->
+    <section id="screen-result" class="app-screen result-container">
+      <h2 style="font-size: 1.4rem; margin-bottom: 0.2rem;">교정 분석 보고서</h2>
+      <p class="text-muted" style="font-size: 0.88rem; margin-bottom: 0.5rem;">AI가 제시하는 수정 내용과 상세 설명입니다.</p>
+
+      <!-- Sentence Comparison -->
+      <div class="comparison-grid">
+        <div class="sentence-card original">
+          <span class="card-label bad">원문</span>
+          <p class="sentence-text font-serif" id="result-original">我喜欢非常吃苹果。</p>
+        </div>
+        <div class="sentence-card corrected">
+          <span class="card-label good">교정 제안문</span>
+          <p class="sentence-text font-serif" id="result-corrected">我非常喜欢吃苹果。</p>
+        </div>
+      </div>
+
+      <!-- Detailed Feedback -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i data-lucide="file-check" style="width: 16px; height: 16px;"></i> 문법 및 오류 상세 분석</span>
+        </div>
+        <div class="card-body">
+          <div class="feedback-meta">
+            <span class="feedback-badge badge-error-type" id="result-error-type">어순 오류</span>
+            <span class="feedback-badge badge-hsk-level" id="result-feedback-level">HSK 3급 맞춤 해설</span>
+          </div>
+          
+          <div class="explanation-box" style="margin-top: 1rem;">
+            <p class="explanation-body" id="result-explanation">오류 피드백 내용이 여기에 로드됩니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Additional Examples -->
+      <div class="card" id="result-examples-card">
+        <div class="card-header">
+          <span class="card-title"><i data-lucide="check-square" style="width: 16px; height: 16px;"></i> 올바른 작문을 위한 추가 예문</span>
+        </div>
+        <div class="card-body">
+          <div class="examples-list" id="result-examples">
+            <!-- Dynamically Populated -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Footer -->
+      <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 0.5rem;">
+        <button id="btn-save-result" class="btn btn-success" style="padding: 0.8rem 1.8rem;"><i data-lucide="save"></i> 기록 저장하기</button>
+        <button id="btn-exit-result" class="btn btn-secondary" style="padding: 0.8rem 1.8rem;"><i data-lucide="chevron-left"></i> 나가기</button>
+      </div>
+    </section>
+
+    <!-- [Screen 6.4] Saved History List Screen -->
+    <section id="screen-history-list" class="app-screen">
+      <div class="app-header" style="border-bottom: none; margin-bottom: 0.5rem; padding-bottom: 0;">
+        <div>
+          <h2 style="font-size: 1.4rem;">저장된 문장 학습 기록</h2>
+          <p class="text-muted" style="font-size: 0.88rem;">이전에 교정받고 저장한 문장들을 복습하고 관리하는 학습 일지입니다.</p>
+        </div>
+      </div>
+
+      <!-- Search & Filters -->
+      <div class="history-filter-row">
+        <input type="text" id="search-history-input" placeholder="원문 또는 교정 설명 검색...">
+        <div class="select-wrapper">
+          <select id="filter-hsk-select">
+            <option value="all">모든 HSK 수준</option>
+            <option value="1">HSK 1급</option>
+            <option value="2">HSK 2급</option>
+            <option value="3">HSK 3급</option>
+            <option value="4">HSK 4급</option>
+            <option value="5">HSK 5급</option>
+            <option value="6">HSK 6급</option>
+          </select>
+          <i data-lucide="chevron-down" class="select-icon"></i>
+        </div>
+        <button id="btn-clear-history" class="btn btn-danger btn-sm" title="전체 기록 삭제"><i data-lucide="trash-2"></i> 비우기</button>
+      </div>
+
+      <!-- History Items Container -->
+      <div id="history-list-container">
+        <!-- Empty State -->
+        <div id="history-empty-state" class="history-empty-state card">
+          <i data-lucide="archive" style="width: 40px; height: 40px;"></i>
+          <h3>저장된 문장 기록이 없습니다.</h3>
+          <p class="text-muted" style="font-size: 0.82rem;">문장 분석 후 결과 페이지에서 '기록 저장하기'를 눌러 학습 목록에 추가해 보세요.</p>
+        </div>
+        
+        <!-- Grouped List -->
+        <div id="history-grouped-list">
+          <!-- Dynamically Populated Groups by Date -->
+        </div>
+      </div>
+
+      <div style="margin-top: 1.5rem;">
+        <button id="btn-back-from-history" class="btn btn-secondary btn-block" style="height: 48px;"><i data-lucide="arrow-left"></i> 첫 화면으로 돌아가기</button>
+      </div>
+    </section>
+
+    <!-- [Screen 6.5] Saved Daily Record Detail Screen -->
+    <section id="screen-history-detail" class="app-screen result-container">
+      <h2 style="font-size: 1.4rem; margin-bottom: 0.2rem;">저장된 기록 상세 보기</h2>
+      <p class="text-muted" style="font-size: 0.88rem; margin-bottom: 0.5rem;">과거 학습한 문장의 분석 및 교정 내용입니다.</p>
+
+      <div class="comparison-grid">
+        <div class="sentence-card original" id="detail-original-card">
+          <span class="card-label bad">원문</span>
+          <p class="sentence-text font-serif" id="detail-original">원문 텍스트</p>
+        </div>
+        <div class="sentence-card corrected" id="detail-corrected-card">
+          <span class="card-label good">교정문</span>
+          <p class="sentence-text font-serif" id="detail-corrected">교정문 텍스트</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i data-lucide="file-check" style="width: 16px; height: 16px;"></i> 문법 및 오류 피드백</span>
+        </div>
+        <div class="card-body">
+          <div class="feedback-meta">
+            <span class="feedback-badge badge-error-type" id="detail-error-type">어순 오류</span>
+            <span class="feedback-badge badge-hsk-level" id="detail-feedback-level">HSK 3급 맞춤</span>
+            <span id="detail-save-date" class="text-muted" style="font-size: 0.8rem; margin-left: auto; align-self: center;">저장일: 2026.06.20</span>
+          </div>
+          
+          <div class="explanation-box" style="margin-top: 1rem;">
+            <p class="explanation-body" id="detail-explanation">문장 교정 상세 설명</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="detail-examples-card">
+        <div class="card-header">
+          <span class="card-title"><i data-lucide="check-square" style="width: 16px; height: 16px;"></i> 학습용 추가 예문</span>
+        </div>
+        <div class="card-body">
+          <div class="examples-list" id="detail-examples">
+            <!-- Dynamically Populated -->
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 0.5rem;">
+        <button id="btn-delete-detail-item" class="btn btn-danger" style="padding: 0.8rem 1.8rem;"><i data-lucide="trash-2"></i> 이 기록 삭제</button>
+        <button id="btn-back-to-list" class="btn btn-secondary" style="padding: 0.8rem 1.8rem;"><i data-lucide="arrow-left"></i> 목록으로 돌아가기</button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Settings Modal (API Key configuration only) -->
+  <div id="modal-settings" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i data-lucide="settings" style="width: 18px; height: 18px; vertical-align: middle; margin-right: 4px;"></i> Gemini AI API 설정</h3>
+        <button id="btn-close-settings-modal" class="modal-close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        
+        <!-- Gemini API Key Form -->
+        <form id="settings-api-form">
+          <div class="form-group">
+            <label for="settings-api-key">Gemini API Key</label>
+            <input type="password" id="settings-api-key" placeholder="AI 실시간 분석을 위한 API Key 입력">
+            <p class="form-helper">무료 API Key를 등록하면 실시간 문법/어순 교정이 가능합니다. 입력하지 않으면 4대 예시 오문 분석(Mock)으로 실행됩니다.</p>
+          </div>
+          <div style="background-color: var(--bg-app); border: 1px solid var(--border); padding: 0.85rem 1rem; border-radius: 6px; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+            <p style="font-weight: 600; color: var(--accent); margin-bottom: 0.35rem;">🔑 API Key 발급 방법:</p>
+            <ol style="padding-left: 1.1rem; display: grid; gap: 0.2rem;">
+              <li><a href="https://aistudio.google.com/" target="_blank" style="text-decoration: underline; font-weight: 600;">Google AI Studio</a>에 접속합니다.</li>
+              <li>'Get API key' 버튼을 눌러 무료 API 키를 복사합니다.</li>
+              <li>여기에 입력한 후 저장 단추를 누릅니다. (본인 브라우저와 DB에 안전하게 보관됨)</li>
+            </ol>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <button type="submit" class="btn btn-primary btn-sm">API Key 저장</button>
+            <button type="button" id="btn-delete-api-key" class="btn btn-danger btn-sm hidden">저장된 키 삭제</button>
+          </div>
+        </form>
+
+      </div>
+      <div class="modal-footer">
+        <button id="btn-ok-settings-modal" class="btn btn-primary">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
